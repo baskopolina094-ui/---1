@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Колесо Фортуны — для iPhone и всех устройств</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0a2a1a 0%, #1e4a2f 100%);
+            margin: 0;
+            padding: 16px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 550px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #FFE5A3;
+            margin: 0 0 8px 0;
+            font-size: 1.8rem;
+        }
+
+        .wheel-card {
+            background: rgba(0,0,0,0.3);
+            border-radius: 40px;
+            padding: 20px 16px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(4px);
+            border: 1px solid #ffd966;
+        }
+
+        .wheel-header {
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #FFE5A3;
+            margin-bottom: 12px;
+        }
+
+        .wheel-wrapper {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            margin: 10px 0;
+        }
+
+        canvas {
+            background: #f5e6c8;
+            border-radius: 50%;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4), 0 0 0 6px #ffd966, 0 0 0 10px #b45f1b;
+            cursor: pointer;
+            touch-action: manipulation;  /* важно для iPhone */
+            width: 100%;
+            max-width: 280px;
+            height: auto;
+        }
+
+        .pointer {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 18px solid transparent;
+            border-right: 18px solid transparent;
+            border-top: 45px solid #ffc857;
+            filter: drop-shadow(0 3px 3px rgba(0,0,0,0.5));
+            z-index: 2;
+            pointer-events: none;  /* чтобы касания шли к canvas */
+        }
+
+        .control-panel {
+            background: rgba(0,0,0,0.4);
+            border-radius: 50px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .wheel-count {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .wheel-count label {
+            color: #FFE0A3;
+            font-weight: bold;
+        }
+
+        .count-btn {
+            background: #b97f3a;
+            width: 50px;
+            height: 50px;
+            font-size: 28px;
+            font-weight: bold;
+            border: none;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            touch-action: manipulation;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .count-btn:active {
+            transform: scale(0.95);
+        }
+
+        .count-value {
+            background: #fbe6aa;
+            font-size: 28px;
+            font-weight: bold;
+            padding: 8px 24px;
+            border-radius: 50px;
+            min-width: 80px;
+            text-align: center;
+            color: #2e2418;
+        }
+
+        button {
+            background: #e6b042;
+            border: none;
+            font-weight: bold;
+            padding: 14px 24px;
+            border-radius: 60px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            touch-action: manipulation;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .spin-all {
+            background: #cf7b2c;
+            color: white;
+            font-size: 1.3rem;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+        }
+
+        footer {
+            text-align: center;
+            color: #e9c891;
+            font-size: 0.7rem;
+            margin-top: 20px;
+        }
+
+        /* Модальное окно */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            visibility: hidden;
+            opacity: 0;
+            transition: visibility 0.2s, opacity 0.2s;
+        }
+        .modal.visible {
+            visibility: visible;
+            opacity: 1;
+        }
+        .modal-content {
+            background: #2a241be6;
+            backdrop-filter: blur(12px);
+            border-radius: 48px;
+            max-width: 90%;
+            width: 340px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid #ffd966;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            color: #FFECB3;
+        }
+        .modal-content h3 {
+            margin: 0 0 16px 0;
+            font-size: 1.8rem;
+            color: #FFE5A3;
+        }
+        .results-list {
+            text-align: left;
+            margin: 16px 0;
+            padding: 0;
+            list-style: none;
+        }
+        .results-list li {
+            background: rgba(0,0,0,0.4);
+            margin: 8px 0;
+            padding: 12px 16px;
+            border-radius: 60px;
+            font-size: 1rem;
+            font-weight: bold;
+            word-break: break-word;
+        }
+        .close-modal-btn {
+            background: #b97f3a;
+            margin-top: 12px;
+            color: white;
+            border: none;
+            width: auto;
+            padding: 10px 24px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🎡 Колесо Алхимика 🎡</h1>
+
+    <div class="control-panel">
+        <div class="wheel-count">
+            <label>Колёс:</label>
+            <button class="count-btn" id="decWheels">−</button>
+            <div class="count-value" id="wheelCount">4</div>
+            <button class="count-btn" id="incWheels">+</button>
+        </div>
+        <button id="spinAllBtn" class="spin-all">🌀 КРУТИТЬ ВСЕ КОЛЁСА</button>
+        <button id="resetBtn" style="background:#8b5a2b; color:white;">🔄 СБРОСИТЬ РЕЗУЛЬТАТЫ</button>
+    </div>
+
+    <div id="wheelsContainer"></div>
+    <footer>⚡ Нажми на колесо пальцем — оно крутанётся ⚡</footer>
+</div>
+
+<!-- Модальное окно результатов -->
+<div id="resultsModal" class="modal">
+    <div class="modal-content">
+        <h3>🎯 Пробуйте! 🎯</h3>
+        <ul id="resultsList" class="results-list"></ul>
+        <button class="close-modal-btn" id="closeModalBtn">Закрыть</button>
+    </div>
+</div>
+
+<script>
+    // === ВАШИ ТОЧНЫЕ СПИСКИ ===
+    const WORDS_WHEEL_1 = [
+        "Бузина", "Гранат", "Малина", "Свежие ягоды и леденцы", "Мороженое",
+        "Тропический сок", "Юдзу", "Брусника", "Энергетик", "Жвачка",
+        "Ваниль", "Дыня", "Скитлз", "Крем-сода", "Груша",
+        "Грейпфрут", "Елка", "Кока-кола", "Эстрагон", "Крыжовник",
+        "Ананас", "Смородина", "Клюква", "Яблоко", "Кизил",
+        "Тоник", "Сосна", "Лайм", "Лимон"
+    ];
+    
+    const WORDS_WHEEL_2 = [
+        "Базилик", "Кактус", "Щавель", "Сливочное масло", "Аромат табака",
+        "Фейхоа", "Кофе", "Лимонная вафля", "Голландский пирог", "Выпечка с кленовым сиропом",
+        "Молочная рисовая каша", "Аромат табака", "Огурец", "Молоко", "Сгущенное молоко",
+        "Шалфей", "Аджика", "Бекон", "Томатный суп", "Ржаной хлеб",
+        "Пикантный сыр", "Киндер шоколад", "Алоэ", "Меренговый рулет", "Брауни",
+        "Чизкейк", "Сандал", "Ревень", "Кукуруза"
+    ];
+    
+    const WORDS_WHEEL_3 = [
+        "Вишня", "Виноград", "Клубника", "Гуанабана", "Кнежиника",
+        "Голубика", "Марула", "Барбарис", "Мандарин", "Арбуз",
+        "Личи", "Киви", "Апельсин", "Персиковый йогурт", "Ананасовый йогурт",
+        "Черника", "Черешня", "Луло", "Мед", "Маракуйя",
+        "Манго", "Персик", "Лесные ягоды", "Ирга", "Банан",
+        "Бельгийские вафли", "Земляника", "Папайя", "Кокос", "Мармелад"
+    ];
+    
+    const WORDS_WHEEL_4 = [
+        "Лимончело", "Бергамот", "Персиковый чай", "Аромат табака", "Сливочный ликер",
+        "Водка", "Фисташка", "Виски", "Просеко", "Зеленый чай",
+        "Грецкий орех", "Жасминовый чай", "Сирень", "Одуванчик", "Пионы",
+        "Имбирное пиво", "Каркаде", "Джин апероль", "Темное пиво", "Лаванда",
+        "Огуречный джин", "Матча чай", "Индийские специи", "Арбузный джин", "Аромат табака"
+    ];
+    
+    const PRESET_LISTS = [WORDS_WHEEL_1, WORDS_WHEEL_2, WORDS_WHEEL_3, WORDS_WHEEL_4];
+    
+    let wheelsCount = 4;
+    let wheelsData = [];
+    let isSpinning = false;
+    
+    const wheelsContainer = document.getElementById('wheelsContainer');
+    const wheelCountSpan = document.getElementById('wheelCount');
+    const spinAllBtn = document.getElementById('spinAllBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const modal = document.getElementById('resultsModal');
+    const resultsList = document.getElementById('resultsList');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    
+    function closeModal() {
+        modal.classList.remove('visible');
+    }
+    closeModalBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+    
+    function showResultsModal() {
+        const items = [];
+        for (let i = 0; i < wheelsData.length; i++) {
+            const word = wheelsData[i].resultWord;
+            if (word) {
+                items.push(`<li>🎲 Колесо ${i+1}: ${word}</li>`);
+            } else {
+                items.push(`<li>🎲 Колесо ${i+1}: — ещё не крутили</li>`);
+            }
+        }
+        if (items.length === 0) {
+            items.push('<li>Нет результатов. Прокрутите колёса!</li>');
+        }
+        resultsList.innerHTML = items.join('');
+        modal.classList.add('visible');
+    }
+    
+    function getSectorIndex(wheel) {
+        const pointerAngle = -Math.PI / 2;
+        const wheelRad = wheel.rotation * Math.PI / 180;
+        let raw = pointerAngle - wheelRad;
+        const twoPI = Math.PI * 2;
+        raw = ((raw % twoPI) + twoPI) % twoPI;
+        const sectorsCount = wheel.words.length;
+        return Math.floor(raw / (twoPI / sectorsCount)) % sectorsCount;
+    }
+    
+    function drawWheel(wheelIdx) {
+        const data = wheelsData[wheelIdx];
+        const canvas = document.getElementById(`canvas_${wheelIdx}`);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const size = canvas.width;
+        const center = size / 2;
+        const radius = size / 2 - 10;
+        const sectorsCount = data.words.length;
+        const angleStep = (Math.PI * 2) / sectorsCount;
+        const startRotation = data.rotation * Math.PI / 180;
+        
+        ctx.clearRect(0, 0, size, size);
+        
+        const baseColors = ["#E76F51", "#F4A261", "#E9C46A", "#6A994E", "#A7C957", "#BC4A6C", "#6C9EBF", "#F05454", "#5F9E6E", "#D9BF77"];
+        
+        for (let i = 0; i < sectorsCount; i++) {
+            const start = startRotation + i * angleStep;
+            const end = start + angleStep;
+            ctx.beginPath();
+            ctx.moveTo(center, center);
+            ctx.arc(center, center, radius, start, end);
+            ctx.fillStyle = baseColors[i % baseColors.length];
+            ctx.fill();
+            ctx.strokeStyle = "#FFF2CF";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            
+            ctx.save();
+            ctx.translate(center, center);
+            ctx.rotate(start + angleStep / 2);
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            let word = data.words[i];
+            let maxLen = 12;
+            if (word.length > maxLen) word = word.slice(0, maxLen-1) + "…";
+            let fontSize = Math.max(9, Math.min(16, radius * 0.12));
+            if (sectorsCount > 20) fontSize = Math.max(8, radius * 0.09);
+            ctx.font = `bold ${fontSize}px system-ui, "Segoe UI"`;
+            ctx.fillStyle = "#1F2A0E";
+            ctx.fillText(word, radius * 0.7, 3);
+            ctx.fillStyle = "#FFFBEA";
+            ctx.fillText(word, radius * 0.7 - 1, 2);
+            ctx.restore();
+        }
+        
+        ctx.beginPath();
+        ctx.arc(center, center, radius * 0.12, 0, Math.PI * 2);
+        ctx.fillStyle = "#F9E0A0";
+        ctx.fill();
+        ctx.fillStyle = "#B45F2B";
+        ctx.font = `bold ${radius * 0.1}px system-ui`;
+        ctx.fillText("🎲", center - 8, center + 5);
+    }
+    
+    function updateWheelResult(wheelIdx) {
+        const data = wheelsData[wheelIdx];
+        const idx = getSectorIndex(data);
+        data.resultWord = data.words[idx];
+    }
+    
+    function spinWheel(wheelIdx) {
+        return new Promise((resolve) => {
+            const data = wheelsData[wheelIdx];
+            if (data.isSpinning) {
+                resolve(false);
+                return;
+            }
+            if (data.animId) cancelAnimationFrame(data.animId);
+            
+            const rounds = 4 + Math.random() * 8;
+            const extra = Math.random() * 360;
+            const totalDelta = rounds * 360 + extra;
+            const startRot = data.rotation;
+            const startTime = performance.now();
+            const duration = 1200;
+            data.isSpinning = true;
+            
+            function easeOut(t) {
+                return 1 - Math.pow(1 - t, 2.8);
+            }
+            
+            function animate(now) {
+                const elapsed = now - startTime;
+                let t = Math.min(1, elapsed / duration);
+                const eased = easeOut(t);
+                const newRot = startRot + totalDelta * eased;
+                data.rotation = newRot % 360;
+                drawWheel(wheelIdx);
+                
+                if (t < 1) {
+                    data.animId = requestAnimationFrame(animate);
+                } else {
+                    data.rotation = (startRot + totalDelta) % 360;
+                    drawWheel(wheelIdx);
+                    updateWheelResult(wheelIdx);
+                    data.isSpinning = false;
+                    data.animId = null;
+                    resolve(true);
+                }
+            }
+            data.animId = requestAnimationFrame(animate);
+        });
+    }
+    
+    async function spinAllSequential() {
+        if (isSpinning) {
+            alert("Подождите, колёса уже крутятся!");
+            return;
+        }
+        isSpinning = true;
+        spinAllBtn.disabled = true;
+        
+        for (let i = 0; i < wheelsData.length; i++) {
+            await spinWheel(i);
+            await new Promise(r => setTimeout(r, 100));
+        }
+        
+        isSpinning = false;
+        spinAllBtn.disabled = false;
+        showResultsModal();
+    }
+    
+    function spinSingleWheel(wheelIdx) {
+        if (isSpinning || wheelsData[wheelIdx].isSpinning) return;
+        spinWheel(wheelIdx);
+    }
+    
+    function resetResults() {
+        if (isSpinning) {
+            alert("Дождитесь окончания вращения");
+            return;
+        }
+        for (let i = 0; i < wheelsData.length; i++) {
+            wheelsData[i].resultWord = null;
+        }
+        closeModal();
+    }
+    
+    function rebuildUI() {
+        wheelsContainer.innerHTML = '';
+        for (let i = 0; i < wheelsData.length; i++) {
+            const card = document.createElement('div');
+            card.className = 'wheel-card';
+            card.innerHTML = `
+                <div class="wheel-header">🎲 КОЛЕСО ${i+1}</div>
+                <div class="wheel-wrapper">
+                    <canvas id="canvas_${i}" width="280" height="280" style="width:100%; max-width:280px; height:auto"></canvas>
+                    <div class="pointer"></div>
+                </div>
+            `;
+            wheelsContainer.appendChild(card);
+            
+            const canvas = document.getElementById(`canvas_${i}`);
+            if (canvas) {
+                canvas.width = 280;
+                canvas.height = 280;
+                const clickHandler = (e) => {
+                    e.preventDefault();
+                    spinSingleWheel(i);
+                };
+                canvas.addEventListener('click', clickHandler);
+                canvas.addEventListener('touchstart', clickHandler, { passive: false });
+                drawWheel(i);
+            }
+        }
+    }
+    
+    function initWheelsData(count) {
+        const data = [];
+        for (let i = 0; i < count; i++) {
+            const words = (i < PRESET_LISTS.length) ? [...PRESET_LISTS[i]] : [...PRESET_LISTS[0]];
+            data.push({
+                words: words,
+                rotation: Math.random() * 360,
+                resultWord: null,
+                isSpinning: false,
+                animId: null
+            });
+        }
+        return data;
+    }
+    
+    function rebuildAll() {
+        wheelsData = initWheelsData(wheelsCount);
+        rebuildUI();
+    }
+    
+    function changeWheels(delta) {
+        let newVal = wheelsCount + delta;
+        if (newVal < 1) newVal = 1;
+        if (newVal > 4) newVal = 4;
+        if (newVal === wheelsCount) return;
+        wheelsCount = newVal;
+        wheelCountSpan.innerText = wheelsCount;
+        rebuildAll();
+    }
+    
+    document.getElementById('decWheels').addEventListener('click', () => changeWheels(-1));
+    document.getElementById('incWheels').addEventListener('click', () => changeWheels(1));
+    spinAllBtn.addEventListener('click', spinAllSequential);
+    resetBtn.addEventListener('click', resetResults);
+    
+    wheelCountSpan.innerText = wheelsCount;
+    rebuildAll();
+</script>
+</body>
+</html>
